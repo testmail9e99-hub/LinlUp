@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>NetWatch Mobile - Network Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            overscroll-behavior: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .blink-animation {
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .notification-enter {
+            animation: notificationEnter 0.4s ease-out;
+        }
+        
+        @keyframes notificationEnter {
+            from { transform: translateY(-50px) scale(0.9); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        
+        .status-online { color: #10b981; }
+        .status-offline { color: #ef4444; }
+        .status-warning { color: #f59e0b; }
+        
+        .mobile-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .login-bg {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            min-height: 100dvh; /* Dynamic viewport height for mobile */
+        }
+        
+        /* تحسينات للهاتف */
+        @media (max-width: 640px) {
+            .mobile-card {
+                margin: 0.25rem;
+                border-radius: 0.75rem;
+            }
+            
+            .content-area {
+                padding-bottom: 90px;
+            }
+            
+            .floating-add {
+                bottom: 100px;
+                right: 16px;
+                width: 60px;
+                height: 60px;
+            }
+            
+            .glass-effect {
+                backdrop-filter: blur(8px);
+            }
+        }
+        
+        /* تحسين الخطوط للهاتف */
+        @media (max-width: 480px) {
+            .text-lg { font-size: 1rem; }
+            .text-xl { font-size: 1.125rem; }
+            .text-2xl { font-size: 1.25rem; }
+        }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            padding: env(safe-area-inset-bottom) 0 0 0;
+        }
+        
+        .dark .bottom-nav {
+            background: rgba(0, 0, 0, 0.95);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .content-area {
+            padding-bottom: 80px;
+        }
+        
+        .mobile-card {
+            margin: 0.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .floating-add {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            z-index: 40;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        .mobile-input {
+            font-size: 16px; /* Prevents zoom on iOS */
+        }
+        
+        .swipe-card {
+            touch-action: pan-y;
+        }
+        
+        @media (max-width: 640px) {
+            .text-xs { font-size: 0.7rem; }
+            .text-sm { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen transition-all duration-300">
+    <!-- Login Page -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center p-4 login-bg">
+        <div class="glass-effect rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
+                    <i class="fas fa-network-wired text-white text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-white mb-1">NetWatch</h1>
+                <p class="text-blue-100 text-sm">Mobile Network Monitor</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-blue-100 mb-1">
+                        <i class="fas fa-user mr-1"></i>Username
+                    </label>
+                    <input type="text" id="username" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white/90 dark:bg-gray-700/90 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all" placeholder="Enter username" required>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-blue-100 mb-1">
+                        <i class="fas fa-lock mr-1"></i>Password
+                    </label>
+                    <input type="password" id="password" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white/90 dark:bg-gray-700/90 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all" placeholder="Enter password" required>
+                </div>
+                
+                <button type="submit" class="w-full bg-gradient-to-r from-green-500 to-blue-600 text-white py-3 rounded-lg font-semibold hover:from-green-600 hover:to-blue-700 transform active:scale-95 transition-all duration-200 shadow-lg">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Sign In
+                </button>
+                
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mobileApp" class="hidden">
+        <!-- Top Alert Banner -->
+        <div id="topAlertBanner" class="hidden fixed top-0 left-0 right-0 bg-red-600 text-white p-3 z-50 shadow-lg blink-animation">
+            <div class="flex items-center justify-center space-x-2">
+                <i class="fas fa-exclamation-triangle text-yellow-300 text-lg"></i>
+                <span id="alertLinkName" class="font-bold text-sm"></span>
+                <span class="text-sm">منقطع</span>
+                <i class="fas fa-wifi-slash text-lg"></i>
+            </div>
+        </div>
+        
+        <!-- Header -->
+        <header class="glass-effect border-b border-gray-200 dark:border-gray-700 p-4 sticky top-0 z-30" id="mainHeader">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-md">
+                        <i class="fas fa-network-wired text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-800 dark:text-white">NetWatch</h1>
+                        <p class="text-xs text-gray-600 dark:text-gray-300" id="currentUser">Admin</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-2">
+                    <!-- AI Status -->
+                    <div class="flex items-center space-x-1 bg-green-100 dark:bg-green-900 px-2 py-1 rounded-full">
+                        <div class="w-1.5 h-1.5 bg-green-500 rounded-full pulse-animation"></div>
+                        <span class="text-green-700 dark:text-green-300 text-xs font-medium">AI</span>
+                    </div>
+                    
+                    <button id="themeToggle" class="p-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 active:scale-95 transition-all">
+                        <i class="fas fa-moon dark:hidden text-sm"></i>
+                        <i class="fas fa-sun hidden dark:inline text-sm"></i>
+                    </button>
+                    
+                    <button onclick="logout()" class="p-2 rounded-lg bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-400 active:scale-95 transition-all">
+                        <i class="fas fa-sign-out-alt text-sm"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            <!-- Monitoring Section -->
+            <div id="monitoringSection">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-2 gap-3 p-4">
+                    <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-4 text-center mobile-card shadow-lg">
+                        <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-check-circle text-white text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white" id="onlineCount">0</h3>
+                        <p class="text-xs text-green-100">Online</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-red-500 to-red-600 rounded-xl p-4 text-center mobile-card shadow-lg" id="offlineCard">
+                        <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-times-circle text-white text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white" id="offlineCount">0</h3>
+                        <p class="text-xs text-red-100">Offline</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl p-4 text-center mobile-card shadow-lg">
+                        <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-exclamation-triangle text-white text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white" id="warningCount">0</h3>
+                        <p class="text-xs text-yellow-100">Warnings</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-4 text-center mobile-card shadow-lg">
+                        <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-robot text-white text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white" id="aiAlerts">0</h3>
+                        <p class="text-xs text-purple-100">AI Alerts</p>
+                    </div>
+                </div>
+
+                <!-- Links List -->
+                <div class="px-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-lg font-semibold text-gray-800 dark:text-white">
+                            <i class="fas fa-list mr-2 text-blue-500"></i>Monitored Links
+                        </h2>
+                        <div class="flex items-center space-x-1">
+                            <div class="w-1.5 h-1.5 bg-green-500 rounded-full pulse-animation"></div>
+                            <span class="text-xs text-gray-600 dark:text-gray-300">Live</span>
+                        </div>
+                    </div>
+                    
+                    <div id="linksList" class="space-y-3">
+                        <!-- Links will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Users Section -->
+            <div id="usersSection" class="hidden px-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-semibold text-gray-800 dark:text-white">
+                        <i class="fas fa-users mr-2 text-blue-500"></i>Users
+                    </h2>
+                    <button onclick="showAddUserModal()" class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg text-sm active:scale-95 transition-all">
+                        <i class="fas fa-user-plus mr-1"></i>Add
+                    </button>
+                </div>
+
+                <!-- User Stats -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="glass-effect rounded-xl p-4 text-center mobile-card">
+                        <h3 class="text-lg font-bold text-gray-800 dark:text-white" id="totalUsers">0</h3>
+                        <p class="text-xs text-gray-600 dark:text-gray-300">Total Users</p>
+                    </div>
+                    <div class="glass-effect rounded-xl p-4 text-center mobile-card">
+                        <h3 class="text-lg font-bold text-gray-800 dark:text-white" id="activeUsers">0</h3>
+                        <p class="text-xs text-gray-600 dark:text-gray-300">Active</p>
+                    </div>
+                </div>
+
+                <div id="usersList" class="space-y-3">
+                    <!-- Users will be populated here -->
+                </div>
+            </div>
+
+            <!-- Analytics Section -->
+            <div id="analyticsSection" class="hidden px-4">
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">
+                    <i class="fas fa-robot mr-2 text-purple-500"></i>AI Analytics
+                </h2>
+                
+                <!-- Performance Metrics -->
+                <div class="glass-effect rounded-xl p-4 mb-4 mobile-card">
+                    <h3 class="text-sm font-semibold text-gray-800 dark:text-white mb-3">Performance</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-gray-600 dark:text-gray-300">Network Stability</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-20 bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
+                                    <div class="bg-green-500 h-1.5 rounded-full" style="width: 85%"></div>
+                                </div>
+                                <span class="text-xs font-medium text-gray-800 dark:text-white">85%</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-gray-600 dark:text-gray-300">AI Accuracy</span>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-20 bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
+                                    <div class="bg-purple-500 h-1.5 rounded-full" style="width: 96%"></div>
+                                </div>
+                                <span class="text-xs font-medium text-gray-800 dark:text-white">96%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- AI Insights -->
+                <div class="glass-effect rounded-xl p-4 mobile-card">
+                    <h3 class="text-sm font-semibold text-gray-800 dark:text-white mb-3">
+                        <i class="fas fa-brain mr-1 text-purple-500"></i>AI Insights
+                    </h3>
+                    <div id="aiInsights" class="space-y-2 max-h-60 overflow-y-auto">
+                        <!-- AI insights will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div id="settingsSection" class="hidden px-4">
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">
+                    <i class="fas fa-cog mr-2 text-gray-500"></i>Settings
+                </h2>
+                
+                <!-- Notifications -->
+                <div class="glass-effect rounded-xl p-4 mb-4 mobile-card">
+                    <h3 class="text-sm font-semibold text-gray-800 dark:text-white mb-3">
+                        <i class="fas fa-bell mr-1 text-yellow-500"></i>Notifications
+                    </h3>
+                    <div class="space-y-3">
+                        <label class="flex items-center justify-between">
+                            <span class="text-sm text-gray-700 dark:text-gray-300">Sound Alerts (Outages)</span>
+                            <input type="checkbox" id="soundNotifications" checked class="rounded text-blue-600 focus:ring-blue-500">
+                        </label>
+                        <label class="flex items-center justify-between">
+                            <span class="text-sm text-gray-700 dark:text-gray-300">AI Notifications</span>
+                            <input type="checkbox" id="aiNotifications" checked class="rounded text-blue-600 focus:ring-blue-500">
+                        </label>
+                        <label class="flex items-center justify-between">
+                            <span class="text-sm text-gray-700 dark:text-gray-300">Email Alerts</span>
+                            <input type="checkbox" id="emailNotifications" checked class="rounded text-blue-600 focus:ring-blue-500">
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- Monitoring Settings -->
+                <div class="glass-effect rounded-xl p-4 mb-4 mobile-card">
+                    <h3 class="text-sm font-semibold text-gray-800 dark:text-white mb-3">
+                        <i class="fas fa-tachometer-alt mr-1 text-blue-500"></i>Monitoring
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Check Interval</label>
+                            <select id="defaultInterval" class="mobile-input w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+                                <option value="2">2 seconds ⚡</option>
+                                <option value="5" selected>5 seconds</option>
+                                <option value="10">10 seconds</option>
+                                <option value="30">30 seconds</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Timeout (seconds)</label>
+                            <input type="number" id="requestTimeout" value="10" min="5" max="60" class="mobile-input w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Actions -->
+                <div class="glass-effect rounded-xl p-4 mobile-card">
+                    <h3 class="text-sm font-semibold text-gray-800 dark:text-white mb-3">
+                        <i class="fas fa-database mr-1 text-green-500"></i>Data
+                    </h3>
+                    <div class="space-y-2">
+                        <button onclick="exportData()" class="w-full bg-gradient-to-r from-green-500 to-green-600 text-white py-2 rounded-lg text-sm active:scale-95 transition-all">
+                            <i class="fas fa-download mr-1"></i>Export Data
+                        </button>
+                        <button onclick="clearLogs()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white py-2 rounded-lg text-sm active:scale-95 transition-all">
+                            <i class="fas fa-broom mr-1"></i>Clear Logs
+                        </button>
+                        <button onclick="confirmClearStorage()" class="w-full bg-gradient-to-r from-red-500 to-red-600 text-white py-2 rounded-lg text-sm active:scale-95 transition-all">
+                            <i class="fas fa-database mr-1"></i>Clear Saved Links
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Add Button -->
+        <button id="floatingAdd" onclick="showAddLinkModal()" class="floating-add bg-gradient-to-r from-blue-500 to-indigo-600 text-white flex items-center justify-center active:scale-95 transition-all shadow-lg">
+            <i class="fas fa-plus text-xl"></i>
+        </button>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <div class="flex justify-around py-2">
+                <button onclick="showSection('monitoring')" class="nav-btn flex flex-col items-center py-2 px-3 text-blue-500">
+                    <i class="fas fa-chart-line text-lg mb-1"></i>
+                    <span class="text-xs">Monitor</span>
+                </button>
+                <button onclick="showSection('users')" class="nav-btn flex flex-col items-center py-2 px-3 text-gray-500 dark:text-gray-400">
+                    <i class="fas fa-users text-lg mb-1"></i>
+                    <span class="text-xs">Users</span>
+                </button>
+                <button onclick="showSection('analytics')" class="nav-btn flex flex-col items-center py-2 px-3 text-gray-500 dark:text-gray-400">
+                    <i class="fas fa-robot text-lg mb-1"></i>
+                    <span class="text-xs">AI</span>
+                </button>
+                <button onclick="showSection('settings')" class="nav-btn flex flex-col items-center py-2 px-3 text-gray-500 dark:text-gray-400">
+                    <i class="fas fa-cog text-lg mb-1"></i>
+                    <span class="text-xs">Settings</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Add Link Modal -->
+    <div id="addLinkModal" class="hidden fixed inset-0 modal-overlay flex items-end justify-center z-50">
+        <div class="glass-effect rounded-t-2xl w-full max-w-md mx-4 mb-0 shadow-2xl slide-up">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Add Link</h3>
+                    <button onclick="hideAddLinkModal()" class="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <form id="addLinkForm" class="p-4 space-y-4">
+                <input type="text" id="linkName" placeholder="Link Name (e.g., Google)" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" required>
+                <input type="url" id="linkUrl" placeholder="https://example.com" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" required>
+                <select id="linkInterval" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                    <option value="2">2 seconds ⚡</option>
+                    <option value="5" selected>5 seconds</option>
+                    <option value="10">10 seconds</option>
+                    <option value="30">30 seconds</option>
+                </select>
+                <select id="linkPriority" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                    <option value="low">Low Priority</option>
+                    <option value="medium" selected>Medium Priority</option>
+                    <option value="high">High Priority</option>
+                    <option value="critical">Critical</option>
+                </select>
+                <div class="flex space-x-3 pt-2">
+                    <button type="submit" class="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                        <i class="fas fa-plus mr-2"></i>Add Link
+                    </button>
+                    <button type="button" onclick="hideAddLinkModal()" class="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="hidden fixed inset-0 modal-overlay flex items-end justify-center z-50">
+        <div class="glass-effect rounded-t-2xl w-full max-w-md mx-4 mb-0 shadow-2xl slide-up">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Add User</h3>
+                    <button onclick="hideAddUserModal()" class="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <form id="addUserForm" class="p-4 space-y-4">
+                <input type="text" id="newUsername" placeholder="Username" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" required>
+                <input type="email" id="newUserEmail" placeholder="Email Address" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" required>
+                <select id="newUserRole" class="mobile-input w-full px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                    <option value="viewer">Viewer - Read Only</option>
+                    <option value="operator">Operator - Monitor & Alert</option>
+                    <option value="admin">Administrator - Full Access</option>
+                </select>
+                <div class="flex space-x-3 pt-2">
+                    <button type="submit" class="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                        <i class="fas fa-plus mr-2"></i>Create
+                    </button>
+                    <button type="button" onclick="hideAddUserModal()" class="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notifications Container -->
+    <div id="notificationsContainer" class="fixed top-20 left-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        // Global variables
+        let currentSection = 'monitoring';
+        let monitoredLinks = [];
+        let users = [];
+        let monitoringIntervals = {};
+        let isDarkMode = false;
+        let aiAlertCount = 0;
+        let aiInsights = [];
+        let activityLog = [];
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            loadSampleData();
+            setupEventListeners();
+            startMonitoring();
+            initializeAI();
+            
+            // Show welcome notification after short delay
+            setTimeout(() => {
+                if (monitoredLinks.length === 0) {
+                    showNotification('🚀 Welcome!', 'NetWatch Mobile is ready. Start by adding your first link to monitor!', 'success');
+                } else {
+                    showNotification('🚀 Welcome Back!', `Monitoring ${monitoredLinks.length} saved links`, 'success');
+                }
+            }, 1500);
+        }
+
+        function setupEventListeners() {
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            document.getElementById('addLinkForm').addEventListener('submit', handleAddLink);
+            document.getElementById('addUserForm').addEventListener('submit', handleAddUser);
+            document.getElementById('newUserRole').addEventListener('change', updatePermissions);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const validCredentials = {
+                'admin': 'admin123',
+                'operator': 'op123',
+                'viewer': 'view123',
+                'netwatch': 'netwatch2024'
+            };
+            
+            if (validCredentials[username] && validCredentials[username] === password) {
+                document.getElementById('currentUser').textContent = username;
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('mobileApp').classList.remove('hidden');
+                
+                showNotification('🎉 Welcome!', `Logged in as ${username}`, 'success');
+                logActivity(`User ${username} logged in`, 'login');
+            } else {
+                showNotification('❌ Login Failed', 'Invalid credentials', 'error');
+                document.getElementById('password').value = '';
+            }
+        }
+
+        function logout() {
+            const username = document.getElementById('currentUser').textContent;
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('mobileApp').classList.add('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            
+            showNotification('👋 Goodbye!', `${username} logged out`, 'info');
+            logActivity(`User ${username} logged out`, 'logout');
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.documentElement.classList.toggle('dark', isDarkMode);
+            
+            const themeText = isDarkMode ? 'Dark mode' : 'Light mode';
+            showNotification('🎨 Theme', themeText + ' activated', 'info');
+        }
+
+        function showSection(section) {
+            // Hide all sections
+            ['monitoring', 'users', 'analytics', 'settings'].forEach(s => {
+                document.getElementById(s + 'Section').classList.add('hidden');
+            });
+            
+            // Show selected section
+            document.getElementById(section + 'Section').classList.remove('hidden');
+            
+            // Update navigation
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-blue-500');
+                btn.classList.add('text-gray-500', 'dark:text-gray-400');
+            });
+            
+            event.target.closest('.nav-btn').classList.add('text-blue-500');
+            event.target.closest('.nav-btn').classList.remove('text-gray-500', 'dark:text-gray-400');
+            
+            currentSection = section;
+            
+            // Show/hide floating button based on section
+            const floatingBtn = document.getElementById('floatingAdd');
+            if (section === 'monitoring') {
+                floatingBtn.classList.remove('hidden');
+            } else {
+                floatingBtn.classList.add('hidden');
+            }
+            
+            // Load section-specific data
+            if (section === 'users') {
+                renderUsersList();
+                updateUserStats();
+            } else if (section === 'analytics') {
+                updateAIAnalytics();
+            }
+        }
+
+        function loadSampleData() {
+            // Load links from localStorage
+            loadLinksFromStorage();
+
+            users = [
+                { 
+                    id: 1, 
+                    username: 'admin', 
+                    email: 'admin@netwatch.com', 
+                    role: 'admin', 
+                    status: 'active', 
+                    lastLogin: new Date(),
+                    permissions: ['monitor', 'manage', 'admin']
+                },
+                { 
+                    id: 2, 
+                    username: 'operator1', 
+                    email: 'operator@netwatch.com', 
+                    role: 'operator', 
+                    status: 'active', 
+                    lastLogin: new Date(Date.now() - 86400000),
+                    permissions: ['monitor', 'manage']
+                },
+                { 
+                    id: 3, 
+                    username: 'viewer1', 
+                    email: 'viewer@netwatch.com', 
+                    role: 'viewer', 
+                    status: 'inactive', 
+                    lastLogin: new Date(Date.now() - 172800000),
+                    permissions: ['monitor']
+                }
+            ];
+
+            renderLinksList();
+            updateStats();
+            renderUsersList();
+            updateUserStats();
+        }
+
+        // Local Storage Functions
+        function saveLinksToStorage() {
+            try {
+                const linksData = monitoredLinks.map(link => ({
+                    id: link.id,
+                    name: link.name,
+                    url: link.url,
+                    interval: link.interval,
+                    priority: link.priority,
+                    // Don't save runtime data like status, responseTime, etc.
+                    // These will be reset on page load
+                }));
+                localStorage.setItem('netwatch_links', JSON.stringify(linksData));
+                console.log('Links saved to localStorage:', linksData.length);
+            } catch (error) {
+                console.error('Failed to save links to localStorage:', error);
+                showNotification('⚠️ Storage Warning', 'Could not save links to device storage', 'warning');
+            }
+        }
+
+        function loadLinksFromStorage() {
+            try {
+                const savedLinks = localStorage.getItem('netwatch_links');
+                if (savedLinks) {
+                    const linksData = JSON.parse(savedLinks);
+                    monitoredLinks = linksData.map(linkData => ({
+                        id: linkData.id,
+                        name: linkData.name,
+                        url: linkData.url,
+                        interval: linkData.interval || 5,
+                        priority: linkData.priority || 'medium',
+                        // Initialize runtime data
+                        status: 'checking',
+                        responseTime: 0,
+                        lastCheck: new Date(),
+                        uptime: 100,
+                        totalChecks: 0,
+                        failedChecks: 0
+                    }));
+                    console.log('Links loaded from localStorage:', monitoredLinks.length);
+                    
+                    if (monitoredLinks.length > 0) {
+                        showNotification('📱 Links Restored', `${monitoredLinks.length} saved links loaded from device`, 'success');
+                    }
+                } else {
+                    monitoredLinks = [];
+                    console.log('No saved links found in localStorage');
+                }
+            } catch (error) {
+                console.error('Failed to load links from localStorage:', error);
+                monitoredLinks = [];
+                showNotification('⚠️ Storage Error', 'Could not load saved links', 'warning');
+            }
+        }
+
+        function clearStoredLinks() {
+            try {
+                localStorage.removeItem('netwatch_links');
+                console.log('Stored links cleared');
+                showNotification('🗑️ Storage Cleared', 'All saved links removed from device', 'info');
+            } catch (error) {
+                console.error('Failed to clear stored links:', error);
+            }
+        }
+
+        function showAddLinkModal() {
+            document.getElementById('addLinkModal').classList.remove('hidden');
+        }
+
+        function hideAddLinkModal() {
+            document.getElementById('addLinkModal').classList.add('hidden');
+            document.getElementById('addLinkForm').reset();
+        }
+
+        function handleAddLink(e) {
+            e.preventDefault();
+            const name = document.getElementById('linkName').value.trim();
+            const url = document.getElementById('linkUrl').value.trim();
+            const interval = parseInt(document.getElementById('linkInterval').value);
+            const priority = document.getElementById('linkPriority').value;
+
+            // Validate required fields
+            if (!name || !url) {
+                showNotification('⚠️ Missing Data', 'Please fill all required fields', 'error');
+                return;
+            }
+
+            // Validate URL format
+            try {
+                const urlObj = new URL(url);
+                if (!urlObj.protocol.startsWith('http')) {
+                    throw new Error('Invalid protocol');
+                }
+            } catch {
+                showNotification('⚠️ Invalid URL', 'Please enter a valid URL starting with http or https', 'error');
+                return;
+            }
+
+            // Check for duplicates
+            if (monitoredLinks.some(link => link.url === url || link.name === name)) {
+                showNotification('⚠️ Duplicate Entry', 'This URL or name already exists', 'error');
+                return;
+            }
+
+            const newLink = {
+                id: Date.now(),
+                name: name,
+                url: url,
+                status: 'checking',
+                responseTime: 0,
+                lastCheck: new Date(),
+                interval: interval,
+                priority: priority,
+                uptime: 100,
+                totalChecks: 0,
+                failedChecks: 0
+            };
+
+            // إضافة الرابط للقائمة
+            monitoredLinks.push(newLink);
+            
+            // حفظ الروابط في التخزين المحلي
+            saveLinksToStorage();
+            
+            // تحديث الواجهة
+            renderLinksList();
+            updateStats();
+            hideAddLinkModal();
+
+            // Success notification
+            showNotification('✅ Link Added', `${name} added to monitoring successfully`, 'success');
+            logActivity(`New link added: ${name}`, 'system');
+            
+            // Start monitoring
+            startLinkMonitoring(newLink);
+            
+            // Add AI insight
+            aiInsights.unshift({
+                timestamp: new Date(),
+                message: `Started monitoring ${name} every ${interval} seconds`,
+                type: 'success',
+                link: 'System'
+            });
+
+            // Haptic feedback
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+        }
+
+        function confirmRemoveLink(id) {
+            const link = monitoredLinks.find(l => l.id === id);
+            if (!link) {
+                showNotification('❌ Error', 'Link not found', 'error');
+                return;
+            }
+            
+            // Show mobile-friendly delete confirmation
+            showDeleteConfirmation(link);
+        }
+
+        function showDeleteConfirmation(link) {
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4';
+            
+            overlay.innerHTML = `
+                <div class="glass-effect rounded-2xl w-full max-w-sm mx-4 shadow-2xl slide-up">
+                    <div class="p-6 text-center">
+                        <div class="w-16 h-16 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-trash text-red-600 dark:text-red-400 text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Delete Link</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-6">
+                            Are you sure you want to remove "<strong>${link.name}</strong>" from monitoring?<br>
+                            <span class="text-xs text-gray-500">This action cannot be undone</span>
+                        </p>
+                        <div class="flex space-x-3">
+                            <button onclick="removeLink(${link.id}); this.closest('.fixed').remove();" 
+                                    class="flex-1 bg-gradient-to-r from-red-500 to-red-600 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                                <i class="fas fa-trash mr-2"></i>Delete
+                            </button>
+                            <button onclick="this.closest('.fixed').remove();" 
+                                    class="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            
+            // إضافة اهتزاز خفيف
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        }
+
+        function removeLink(id) {
+            const link = monitoredLinks.find(l => l.id === id);
+            if (!link) {
+                showNotification('❌ Error', 'Link not found', 'error');
+                return;
+            }
+            
+            // Stop monitoring first
+            if (monitoringIntervals[id]) {
+                clearInterval(monitoringIntervals[id]);
+                delete monitoringIntervals[id];
+            }
+            
+            // Remove link from list
+            monitoredLinks = monitoredLinks.filter(l => l.id !== id);
+            
+            // حفظ التغييرات في التخزين المحلي
+            saveLinksToStorage();
+            
+            // Update interface
+            renderLinksList();
+            updateStats();
+            
+            // Success notification
+            showNotification('🗑️ Link Deleted', `${link.name} removed successfully`, 'success');
+            logActivity(`Link removed: ${link.name}`, 'system');
+            
+            // Add AI insight
+            aiInsights.unshift({
+                timestamp: new Date(),
+                message: `Stopped monitoring ${link.name}`,
+                type: 'info',
+                link: 'System'
+            });
+            
+            // Haptic feedback
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 50, 100]);
+            }
+        }
+
+        function renderLinksList() {
+            const container = document.getElementById('linksList');
+            container.innerHTML = '';
+
+            if (monitoredLinks.length === 0) {
+                // رسالة ترحيب عندما لا توجد روابط
+                const emptyState = document.createElement('div');
+                emptyState.className = 'glass-effect rounded-xl p-6 mobile-card text-center';
+                emptyState.innerHTML = `
+                    <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-plus text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Welcome to NetWatch!</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">Start by adding your first link to monitor network status</p>
+                    <button onclick="showAddLinkModal()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-3 rounded-lg font-medium active:scale-95 transition-all shadow-lg">
+                        <i class="fas fa-plus mr-2"></i>Add New Link
+                    </button>
+                `;
+                container.appendChild(emptyState);
+                return;
+            }
+
+            monitoredLinks.forEach(link => {
+                const card = document.createElement('div');
+                card.className = 'glass-effect rounded-xl p-5 mobile-card swipe-card';
+                
+                const statusColor = link.status === 'online' ? 'bg-green-500' :
+                                  link.status === 'offline' ? 'bg-red-500' :
+                                  link.status === 'warning' ? 'bg-yellow-500' : 'bg-blue-500';
+
+                const priorityColor = link.priority === 'critical' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                                    link.priority === 'high' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200' :
+                                    link.priority === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                    'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200';
+
+                const statusBadge = link.status === 'online' ? 'UP' : 
+                                   link.status === 'offline' ? 'DOWN' : 
+                                   link.status === 'warning' ? 'SLOW' : 'CHECKING';
+                
+                const statusBadgeColor = link.status === 'online' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                                       link.status === 'offline' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                                       link.status === 'warning' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                       'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center space-x-3">
+                            <div class="status-indicator ${statusColor}"></div>
+                            <h3 class="font-semibold text-gray-800 dark:text-white text-base">${link.name}</h3>
+                            <span class="px-3 py-1 text-sm font-bold rounded-full ${statusBadgeColor}">
+                                ${statusBadge}
+                            </span>
+                            ${link.status === 'checking' ? '<i class="fas fa-spinner fa-spin text-blue-500 text-sm"></i>' : ''}
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-3 py-1 text-sm rounded-full ${priorityColor}">${link.priority}</span>
+                            <button onclick="confirmRemoveLink(${link.id})" class="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900 active:scale-95 transition-all">
+                                <i class="fas fa-trash text-base"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400 mb-3 truncate">${link.url}</div>
+                    <div class="flex justify-between items-center text-sm">
+                        <div class="flex items-center space-x-4">
+                            <span class="text-gray-600 dark:text-gray-300">
+                                <i class="fas fa-clock mr-1"></i>${link.responseTime}ms
+                            </span>
+                            <span class="text-gray-600 dark:text-gray-300">
+                                <i class="fas fa-chart-line mr-1"></i>${link.uptime.toFixed(1)}%
+                            </span>
+                            <span class="text-gray-600 dark:text-gray-300">
+                                <i class="fas fa-check-circle mr-1"></i>${link.totalChecks} checks
+                            </span>
+                        </div>
+                        <span class="text-gray-500 dark:text-gray-400">${link.lastCheck.toLocaleTimeString()}</span>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        function updateStats() {
+            const online = monitoredLinks.filter(link => link.status === 'online').length;
+            const offline = monitoredLinks.filter(link => link.status === 'offline').length;
+            const warning = monitoredLinks.filter(link => link.status === 'warning').length;
+
+            document.getElementById('onlineCount').textContent = online;
+            document.getElementById('offlineCount').textContent = offline;
+            document.getElementById('warningCount').textContent = warning;
+            document.getElementById('aiAlerts').textContent = aiAlertCount;
+            
+            // Add blinking animation when there are offline links
+            const offlineCard = document.getElementById('offlineCard');
+            if (offline > 0) {
+                offlineCard.classList.add('blink-animation');
+            } else {
+                offlineCard.classList.remove('blink-animation');
+            }
+            
+            // Manage top alert banner based on offline links
+            const offlineLinks = monitoredLinks.filter(link => link.status === 'offline');
+            if (offlineLinks.length > 0) {
+                // Show the first offline link in the banner
+                const firstOfflineLink = offlineLinks[0];
+                showTopAlert(firstOfflineLink.name);
+            } else {
+                // Hide banner if no offline links
+                hideTopAlert();
+            }
+        }
+
+        function startMonitoring() {
+            monitoredLinks.forEach(link => {
+                startLinkMonitoring(link);
+            });
+        }
+
+        function startLinkMonitoring(link) {
+            if (monitoringIntervals[link.id]) {
+                clearInterval(monitoringIntervals[link.id]);
+            }
+
+            monitoringIntervals[link.id] = setInterval(() => {
+                checkLinkStatus(link);
+            }, link.interval * 1000);
+
+            checkLinkStatus(link);
+        }
+
+        async function checkLinkStatus(link) {
+            const startTime = Date.now();
+            
+            try {
+                // Real network check using multiple methods
+                const response = await performRealNetworkCheck(link.url);
+                const responseTime = Date.now() - startTime;
+                
+                const previousStatus = link.status;
+                link.responseTime = responseTime;
+                link.lastCheck = new Date();
+                link.totalChecks++;
+                
+                if (response.success) {
+                    // If we got a warning flag (like DNS-only resolution), mark as warning
+                    if (response.warning || responseTime > 5000) {
+                        link.status = 'warning';
+                    } else if (responseTime > 2000) {
+                        link.status = 'warning';
+                    } else {
+                        link.status = 'online';
+                    }
+                } else {
+                    // Site is definitely down - all methods failed
+                    link.status = 'offline';
+                    link.failedChecks++;
+                    
+                    // Log the specific error for debugging
+                    console.log(`Link ${link.name} failed: ${response.error || 'Unknown error'}`);
+                }
+
+                link.uptime = link.totalChecks > 0 ? ((link.totalChecks - link.failedChecks) / link.totalChecks) * 100 : 100;
+
+                if (previousStatus !== link.status) {
+                    handleStatusChange(link, previousStatus);
+                }
+
+                renderLinksList();
+                updateStats();
+                
+            } catch (error) {
+                const previousStatus = link.status;
+                link.status = 'offline';
+                link.responseTime = 0;
+                link.lastCheck = new Date();
+                link.totalChecks++;
+                link.failedChecks++;
+                link.uptime = link.totalChecks > 0 ? ((link.totalChecks - link.failedChecks) / link.totalChecks) * 100 : 100;
+                
+                console.log(`Link ${link.name} error: ${error.message}`);
+                
+                if (previousStatus !== 'offline') {
+                    handleStatusChange(link, previousStatus);
+                }
+                
+                renderLinksList();
+                updateStats();
+            }
+        }
+
+        async function performRealNetworkCheck(url) {
+            const timeout = parseInt(document.getElementById('requestTimeout')?.value || 10) * 1000;
+            let lastError = null;
+            
+            // Method 1: Try direct fetch with proper error handling
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), timeout);
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    mode: 'no-cors',
+                    cache: 'no-cache',
+                    signal: controller.signal,
+                    redirect: 'follow'
+                });
+                
+                clearTimeout(timeoutId);
+                // In no-cors mode, we get an opaque response, but if we get here, the request succeeded
+                return { success: true, method: 'fetch', status: 'opaque' };
+                
+            } catch (fetchError) {
+                lastError = fetchError;
+                
+                // If it's a timeout or network error, the site is likely down
+                if (fetchError.name === 'AbortError' || fetchError.message.includes('Failed to fetch')) {
+                    
+                    // Method 2: Try with different approach - favicon check
+                    try {
+                        const faviconSuccess = await checkViaFavicon(url, timeout);
+                        if (faviconSuccess) {
+                            return { success: true, method: 'favicon' };
+                        }
+                    } catch (faviconError) {
+                        
+                        // Method 3: Try ping-like check with image loading
+                        try {
+                            const pingSuccess = await checkViaPing(url, timeout);
+                            if (pingSuccess) {
+                                return { success: true, method: 'ping' };
+                            }
+                        } catch (pingError) {
+                            
+                            // Method 4: Final check - try to resolve domain
+                            try {
+                                const dnsSuccess = await checkDNSResolution(url);
+                                if (dnsSuccess) {
+                                    return { success: true, method: 'dns', warning: true };
+                                }
+                            } catch (dnsError) {
+                                // All methods failed - site is likely down
+                                return { success: false, method: 'all_failed', error: lastError.message };
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return { success: false, method: 'failed', error: lastError?.message || 'Unknown error' };
+        }
+
+        function checkViaFavicon(url, timeout) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                const timeoutId = setTimeout(() => {
+                    img.onload = img.onerror = null;
+                    resolve(false);
+                }, timeout);
+                
+                img.onload = () => {
+                    clearTimeout(timeoutId);
+                    resolve(true);
+                };
+                
+                img.onerror = () => {
+                    clearTimeout(timeoutId);
+                    // If favicon fails to load, the domain might still be unreachable
+                    resolve(false);
+                };
+                
+                try {
+                    const domain = new URL(url).origin;
+                    img.src = domain + '/favicon.ico?' + Date.now();
+                } catch (e) {
+                    clearTimeout(timeoutId);
+                    resolve(false);
+                }
+            });
+        }
+
+        function checkViaPing(url, timeout) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                const timeoutId = setTimeout(() => {
+                    img.onload = img.onerror = null;
+                    resolve(false);
+                }, timeout);
+                
+                img.onload = () => {
+                    clearTimeout(timeoutId);
+                    resolve(true);
+                };
+                
+                img.onerror = () => {
+                    clearTimeout(timeoutId);
+                    resolve(false);
+                };
+                
+                try {
+                    const domain = new URL(url).origin;
+                    // Try to load a 1x1 pixel image or any small resource
+                    img.src = domain + '/robots.txt?' + Date.now();
+                } catch (e) {
+                    clearTimeout(timeoutId);
+                    resolve(false);
+                }
+            });
+        }
+
+        async function checkDNSResolution(url) {
+            try {
+                const domain = new URL(url).hostname;
+                
+                // Try to create a new image with the domain to test DNS resolution
+                return new Promise((resolve) => {
+                    const testImg = new Image();
+                    const timeout = setTimeout(() => {
+                        testImg.onload = testImg.onerror = null;
+                        resolve(false);
+                    }, 3000);
+                    
+                    testImg.onload = () => {
+                        clearTimeout(timeout);
+                        resolve(true);
+                    };
+                    
+                    testImg.onerror = () => {
+                        clearTimeout(timeout);
+                        // Even if the image fails, if we get an error (not timeout), DNS resolved
+                        resolve(true);
+                    };
+                    
+                    // Use a data URL to test if the domain resolves
+                    testImg.src = `https://${domain}/favicon.ico?test=${Date.now()}`;
+                });
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function checkViaWebSocket(url, timeout) {
+            return new Promise((resolve) => {
+                try {
+                    const domain = new URL(url);
+                    const wsUrl = `wss://${domain.hostname}:443`;
+                    const ws = new WebSocket(wsUrl);
+                    
+                    const timeoutId = setTimeout(() => {
+                        ws.close();
+                        resolve(false);
+                    }, timeout);
+                    
+                    ws.onopen = () => {
+                        clearTimeout(timeoutId);
+                        ws.close();
+                        resolve(true);
+                    };
+                    
+                    ws.onerror = () => {
+                        clearTimeout(timeoutId);
+                        resolve(false);
+                    };
+                    
+                } catch (e) {
+                    resolve(false);
+                }
+            });
+        }
+
+
+
+        function handleStatusChange(link, previousStatus) {
+            let message = '';
+            let type = 'info';
+            let aiInsight = '';
+            let shouldPlaySound = false;
+            
+            // Only show notifications and alerts for DOWN status (offline)
+            if (link.status === 'offline' && previousStatus !== 'offline') {
+                message = `🚨 Network Outage! ${link.name} is DOWN`;
+                type = 'error';
+                aiInsight = `AI Alert: Service outage detected for ${link.name}`;
+                aiAlertCount++;
+                shouldPlaySound = true;
+                
+                // Critical alert for outage
+                showCriticalAlert(link.name, 'offline');
+                
+            } else if (link.status === 'online' && previousStatus === 'offline') {
+                message = `✅ Connection Restored! ${link.name} is back UP`;
+                type = 'success';
+                aiInsight = `AI Alert: Service restored for ${link.name}`;
+                shouldPlaySound = true;
+                
+                // Recovery alert
+                showRecoveryAlert(link.name);
+            }
+            
+            // No notifications for warning/slow status - only log AI insight
+            if (link.status === 'warning' && previousStatus === 'online') {
+                aiInsight = `AI Analysis: Performance issues detected for ${link.name} (${link.responseTime}ms)`;
+                type = 'warning';
+            }
+
+            // Only show notifications for UP/DOWN changes, not slow performance
+            if (message) {
+                showNotification('🤖 AI Network Alert', message, type);
+                
+                if (shouldPlaySound) {
+                    playNotificationSound();
+                    // Vibration for mobile devices
+                    if (navigator.vibrate) {
+                        navigator.vibrate([200, 100, 200, 100, 200]);
+                    }
+                }
+            }
+            
+            // Always log AI insights for all status changes
+            if (aiInsight) {
+                logActivity(aiInsight, 'ai');
+                
+                aiInsights.unshift({
+                    timestamp: new Date(),
+                    message: aiInsight,
+                    type: type,
+                    link: link.name
+                });
+                
+                if (aiInsights.length > 10) {
+                    aiInsights = aiInsights.slice(0, 10);
+                }
+            }
+        }
+
+        function showTopAlert(linkName) {
+            const alertBanner = document.getElementById('topAlertBanner');
+            const alertLinkName = document.getElementById('alertLinkName');
+            const mainHeader = document.getElementById('mainHeader');
+            
+            alertLinkName.textContent = linkName;
+            alertBanner.classList.remove('hidden');
+            
+            // Adjust header position to account for alert banner
+            mainHeader.style.top = '52px';
+        }
+
+        function hideTopAlert() {
+            const alertBanner = document.getElementById('topAlertBanner');
+            const mainHeader = document.getElementById('mainHeader');
+            
+            alertBanner.classList.add('hidden');
+            
+            // Reset header position
+            mainHeader.style.top = '0';
+        }
+
+        function showCriticalAlert(linkName, status) {
+            // Show top alert banner
+            showTopAlert(linkName);
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'fixed top-0 left-0 right-0 bg-red-600 text-white p-4 z-50 shadow-lg';
+            alertDiv.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-exclamation-triangle text-yellow-300 text-xl animate-pulse"></i>
+                        <div>
+                            <h3 class="font-bold">🚨 Network Outage!</h3>
+                            <p class="text-sm">${linkName} is currently DOWN</p>
+                        </div>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-white">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentElement) {
+                    alertDiv.style.transform = 'translateY(-100%)';
+                    setTimeout(() => alertDiv.remove(), 300);
+                }
+            }, 8000);
+        }
+
+        function showRecoveryAlert(linkName) {
+            // Hide top alert banner when connection is restored
+            hideTopAlert();
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'fixed top-0 left-0 right-0 bg-green-600 text-white p-4 z-50 shadow-lg';
+            alertDiv.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-check-circle text-green-300 text-xl"></i>
+                        <div>
+                            <h3 class="font-bold">✅ Connection Restored!</h3>
+                            <p class="text-sm">${linkName} is back online</p>
+                        </div>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-white">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentElement) {
+                    alertDiv.style.transform = 'translateY(-100%)';
+                    setTimeout(() => alertDiv.remove(), 300);
+                }
+            }, 5000);
+        }
+
+        function showNotification(title, message, type = 'info') {
+            const container = document.getElementById('notificationsContainer');
+            const notification = document.createElement('div');
+            
+            const bgColor = type === 'success' ? 'bg-green-500' :
+                           type === 'error' ? 'bg-red-500' :
+                           type === 'warning' ? 'bg-yellow-500' : 'bg-blue-500';
+            
+            notification.className = `${bgColor} text-white p-3 rounded-lg shadow-lg notification-enter`;
+            notification.innerHTML = `
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <h4 class="font-semibold text-sm">${title}</h4>
+                        <p class="text-xs mt-1 opacity-90">${message}</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white opacity-70">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
+                </div>
+            `;
+            
+            container.appendChild(notification);
+            
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.style.opacity = '0';
+                    notification.style.transform = 'translateY(-20px)';
+                    setTimeout(() => notification.remove(), 300);
+                }
+            }, 4000);
+        }
+
+        function playNotificationSound() {
+            if (document.getElementById('soundNotifications')?.checked) {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    
+                    const oscillator1 = audioContext.createOscillator();
+                    const oscillator2 = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator1.connect(gainNode);
+                    oscillator2.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator1.frequency.value = 800;
+                    oscillator2.frequency.value = 1000;
+                    oscillator1.type = 'square';
+                    oscillator2.type = 'square';
+                    
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1);
+                    
+                    oscillator1.start(audioContext.currentTime);
+                    oscillator2.start(audioContext.currentTime + 0.1);
+                    oscillator1.stop(audioContext.currentTime + 0.5);
+                    oscillator2.stop(audioContext.currentTime + 0.6);
+                    
+                    setTimeout(() => {
+                        if (document.getElementById('soundNotifications')?.checked) {
+                            const osc1 = audioContext.createOscillator();
+                            const osc2 = audioContext.createOscillator();
+                            const gain = audioContext.createGain();
+                            
+                            osc1.connect(gain);
+                            osc2.connect(gain);
+                            gain.connect(audioContext.destination);
+                            
+                            osc1.frequency.value = 800;
+                            osc2.frequency.value = 1000;
+                            osc1.type = 'square';
+                            osc2.type = 'square';
+                            
+                            gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1);
+                            
+                            osc1.start(audioContext.currentTime);
+                            osc2.start(audioContext.currentTime + 0.1);
+                            osc1.stop(audioContext.currentTime + 0.5);
+                            osc2.stop(audioContext.currentTime + 0.6);
+                        }
+                    }, 700);
+                    
+                } catch (error) {
+                    console.log('Audio not supported');
+                }
+            }
+        }
+
+        // User Management Functions
+        function showAddUserModal() {
+            document.getElementById('addUserModal').classList.remove('hidden');
+        }
+
+        function hideAddUserModal() {
+            document.getElementById('addUserModal').classList.add('hidden');
+            document.getElementById('addUserForm').reset();
+        }
+
+        function updatePermissions() {
+            // This function can be expanded for mobile-specific permission handling
+        }
+
+        function handleAddUser(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('newUsername').value.trim();
+            const email = document.getElementById('newUserEmail').value.trim();
+            const role = document.getElementById('newUserRole').value;
+
+            // Validate required fields
+            if (!username || !email || !role) {
+                showNotification('⚠️ Missing Data', 'Please fill all required fields', 'error');
+                return;
+            }
+
+            // Validate email format
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showNotification('⚠️ Invalid Email', 'Please enter a valid email address', 'error');
+                return;
+            }
+
+            // Check for duplicate users
+            if (users.find(u => u.username === username)) {
+                showNotification('⚠️ Username Exists', 'Please choose a different username', 'error');
+                return;
+            }
+
+            if (users.find(u => u.email === email)) {
+                showNotification('⚠️ Email Exists', 'This email is already in use', 'error');
+                return;
+            }
+
+            const permissions = role === 'admin' ? ['monitor', 'manage', 'admin'] :
+                              role === 'operator' ? ['monitor', 'manage'] : ['monitor'];
+
+            const newUser = {
+                id: Date.now(),
+                username: username,
+                email: email,
+                role: role,
+                status: 'active',
+                lastLogin: new Date(),
+                permissions: permissions
+            };
+
+            // Add user
+            users.push(newUser);
+            
+            // Update interface
+            renderUsersList();
+            updateUserStats();
+            hideAddUserModal();
+            
+            // Success notification
+            showNotification('✅ User Created', `User ${username} created successfully`, 'success');
+            logActivity(`New user created: ${username}`, 'admin');
+            
+            // Add AI insight
+            aiInsights.unshift({
+                timestamp: new Date(),
+                message: `New user added: ${username} with ${role} role`,
+                type: 'success',
+                link: 'System'
+            });
+
+            // Haptic feedback
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+        }
+
+        function removeUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) {
+                showNotification('❌ Error', 'User not found', 'error');
+                return;
+            }
+            
+            // Prevent deleting current user
+            const currentUser = document.getElementById('currentUser').textContent;
+            if (user.username === currentUser) {
+                showNotification('⚠️ Warning', 'Cannot delete current user', 'warning');
+                return;
+            }
+            
+            // Show mobile-friendly delete confirmation
+            showUserDeleteConfirmation(user);
+        }
+
+        function showUserDeleteConfirmation(user) {
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4';
+            
+            overlay.innerHTML = `
+                <div class="glass-effect rounded-2xl w-full max-w-sm mx-4 shadow-2xl slide-up">
+                    <div class="p-6 text-center">
+                        <div class="w-16 h-16 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-user-times text-red-600 dark:text-red-400 text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Delete User</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-6">
+                            Are you sure you want to delete user "<strong>${user.username}</strong>"?<br>
+                            <span class="text-xs text-gray-500">This action cannot be undone</span>
+                        </p>
+                        <div class="flex space-x-3">
+                            <button onclick="confirmUserDeletion(${user.id}); this.closest('.fixed').remove();" 
+                                    class="flex-1 bg-gradient-to-r from-red-500 to-red-600 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                                <i class="fas fa-trash mr-2"></i>Delete
+                            </button>
+                            <button onclick="this.closest('.fixed').remove();" 
+                                    class="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            
+            // Add haptic feedback
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        }
+
+        function confirmUserDeletion(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+            
+            // Delete user
+            users = users.filter(u => u.id !== id);
+            
+            // Update interface
+            renderUsersList();
+            updateUserStats();
+            
+            // Success notification
+            showNotification('🗑️ User Deleted', `User ${user.username} deleted successfully`, 'success');
+            logActivity(`User deleted: ${user.username}`, 'admin');
+            
+            // Add AI insight
+            aiInsights.unshift({
+                timestamp: new Date(),
+                message: `User ${user.username} removed from system`,
+                type: 'info',
+                link: 'System'
+            });
+            
+            // Haptic feedback
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 50, 100]);
+            }
+        }
+
+        function renderUsersList() {
+            const container = document.getElementById('usersList');
+            container.innerHTML = '';
+
+            users.forEach(user => {
+                const card = document.createElement('div');
+                card.className = 'glass-effect rounded-xl p-4 mobile-card';
+                
+                const statusColor = user.status === 'active' ? 'bg-green-500' : 'bg-red-500';
+                const roleColor = user.role === 'admin' ? 'bg-red-100 text-red-800' :
+                                user.role === 'operator' ? 'bg-blue-100 text-blue-800' :
+                                'bg-gray-100 text-gray-800';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-gradient-to-r from-purple-400 to-pink-400 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-white text-sm"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-gray-800 dark:text-white text-sm">${user.username}</h3>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">${user.email}</p>
+                            </div>
+                        </div>
+                        <button onclick="removeUser(${user.id})" class="text-red-500 p-1">
+                            <i class="fas fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-1 text-xs rounded-full ${roleColor}">${user.role}</span>
+                            <div class="flex items-center">
+                                <div class="status-indicator ${statusColor}"></div>
+                                <span class="text-xs text-gray-600 dark:text-gray-300">${user.status}</span>
+                            </div>
+                        </div>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">${user.lastLogin.toLocaleDateString()}</span>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        function updateUserStats() {
+            const total = users.length;
+            const active = users.filter(u => u.status === 'active').length;
+
+            document.getElementById('totalUsers').textContent = total;
+            document.getElementById('activeUsers').textContent = active;
+        }
+
+        // AI and Analytics Functions
+        function initializeAI() {
+            aiInsights = [
+                {
+                    timestamp: new Date(),
+                    message: 'AI monitoring system initialized successfully',
+                    type: 'success',
+                    link: 'System'
+                },
+                {
+                    timestamp: new Date(Date.now() - 300000),
+                    message: 'Predictive analysis enabled for network monitoring',
+                    type: 'info',
+                    link: 'System'
+                }
+            ];
+
+            activityLog = [
+                {
+                    timestamp: new Date(),
+                    message: 'NetWatch Mobile AI system started',
+                    type: 'system',
+                    user: 'System'
+                }
+            ];
+        }
+
+        function updateAIAnalytics() {
+            const insightsContainer = document.getElementById('aiInsights');
+            insightsContainer.innerHTML = '';
+
+            aiInsights.forEach(insight => {
+                const div = document.createElement('div');
+                const iconColor = insight.type === 'success' ? 'text-green-500' :
+                                insight.type === 'error' ? 'text-red-500' :
+                                insight.type === 'warning' ? 'text-yellow-500' : 'text-blue-500';
+                
+                div.className = 'p-3 bg-gray-50 dark:bg-gray-800 rounded-lg';
+                div.innerHTML = `
+                    <div class="flex items-start space-x-2">
+                        <i class="fas fa-robot ${iconColor} mt-1 text-sm"></i>
+                        <div class="flex-1">
+                            <p class="text-xs text-gray-800 dark:text-white">${insight.message}</p>
+                            <div class="flex justify-between items-center mt-1">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">${insight.link}</span>
+                                <span class="text-xs text-gray-400">${insight.timestamp.toLocaleTimeString()}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                insightsContainer.appendChild(div);
+            });
+        }
+
+        function logActivity(message, type, user = 'System') {
+            activityLog.unshift({
+                timestamp: new Date(),
+                message: message,
+                type: type,
+                user: user
+            });
+
+            if (activityLog.length > 100) {
+                activityLog = activityLog.slice(0, 100);
+            }
+        }
+
+        // Settings Functions
+        function exportData() {
+            const data = {
+                links: monitoredLinks,
+                users: users.map(u => ({...u, password: undefined})),
+                settings: {
+                    theme: isDarkMode ? 'dark' : 'light'
+                },
+                exportDate: new Date().toISOString()
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `netwatch-mobile-export-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showNotification('📥 Export Complete', 'Data exported successfully', 'success');
+            logActivity('Data exported', 'admin');
+        }
+
+        function clearLogs() {
+            if (confirm('Clear all activity logs?')) {
+                activityLog = [{
+                    timestamp: new Date(),
+                    message: 'Activity logs cleared',
+                    type: 'admin',
+                    user: document.getElementById('currentUser').textContent
+                }];
+                
+                showNotification('🧹 Logs Cleared', 'All logs cleared', 'info');
+                updateAIAnalytics();
+            }
+        }
+
+        function confirmClearStorage() {
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 modal-overlay flex items-center justify-center z-50 p-4';
+            
+            overlay.innerHTML = `
+                <div class="glass-effect rounded-2xl w-full max-w-sm mx-4 shadow-2xl slide-up">
+                    <div class="p-6 text-center">
+                        <div class="w-16 h-16 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-database text-red-600 dark:text-red-400 text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Clear Device Storage</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-6">
+                            This will permanently delete all saved links from this device.<br>
+                            <span class="text-xs text-red-500 font-medium">This action cannot be undone!</span>
+                        </p>
+                        <div class="flex space-x-3">
+                            <button onclick="clearAllStoredData(); this.closest('.fixed').remove();" 
+                                    class="flex-1 bg-gradient-to-r from-red-500 to-red-600 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                                <i class="fas fa-trash mr-2"></i>Clear All
+                            </button>
+                            <button onclick="this.closest('.fixed').remove();" 
+                                    class="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium active:scale-95 transition-all">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            
+            // Add haptic feedback
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        }
+
+        function clearAllStoredData() {
+            try {
+                // Stop all monitoring
+                Object.values(monitoringIntervals).forEach(interval => {
+                    clearInterval(interval);
+                });
+                monitoringIntervals = {};
+                
+                // Clear links
+                monitoredLinks = [];
+                clearStoredLinks();
+                
+                // Update interface
+                renderLinksList();
+                updateStats();
+                
+                showNotification('🗑️ Storage Cleared', 'All saved links removed from device', 'success');
+                logActivity('Device storage cleared', 'admin');
+                
+                // Haptic feedback
+                if (navigator.vibrate) {
+                    navigator.vibrate([100, 50, 100]);
+                }
+            } catch (error) {
+                console.error('Error clearing storage:', error);
+                showNotification('❌ Error', 'Failed to clear storage', 'error');
+            }
+        }
+
+        // Real-time updates
+        setInterval(() => {
+            if (currentSection === 'monitoring') {
+                if (Math.random() < 0.15) {
+                    const randomLink = monitoredLinks[Math.floor(Math.random() * monitoredLinks.length)];
+                    if (randomLink) {
+                        checkLinkStatus(randomLink);
+                    }
+                }
+            }
+        }, 3000);
+
+        // AI insights generator
+        setInterval(() => {
+            if (Math.random() < 0.3) {
+                const insights = [
+                    '⚡ Network performance is optimal',
+                    '🔍 Minor latency detected in some endpoints',
+                    '✅ All critical services maintaining uptime',
+                    '🤖 AI recommends checking timeout settings',
+                    '📊 Traffic patterns analyzed successfully',
+                    '🚀 Response times improved by 15%',
+                    '⚠️ Potential bottleneck detected',
+                    '🔧 Auto-optimization in progress'
+                ];
+                
+                const randomInsight = insights[Math.floor(Math.random() * insights.length)];
+                aiInsights.unshift({
+                    timestamp: new Date(),
+                    message: randomInsight,
+                    type: 'info',
+                    link: 'AI Analysis'
+                });
+                
+                if (aiInsights.length > 10) {
+                    aiInsights = aiInsights.slice(0, 10);
+                }
+                
+                if (currentSection === 'analytics') {
+                    updateAIAnalytics();
+                }
+            }
+        }, 8000);
+
+        // Initialize with monitoring section
+        setTimeout(() => {
+            showSection('monitoring');
+        }, 100);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9761cdffe7fcf9fc',t:'MTc1NjM2MzA5Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
